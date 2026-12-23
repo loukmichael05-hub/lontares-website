@@ -1257,7 +1257,7 @@ window.open(`https://wa.me/6285239081815?text=${encodeURIComponent(message)}`, '
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {filteredJournals.map((j) => (
+       {(filteredJournals || []).map((j) => (
           <div
             key={j.id}
             className="bg-white rounded-2xl border border-slate-200 shadow-md p-6 flex flex-col sm:flex-row gap-5"
