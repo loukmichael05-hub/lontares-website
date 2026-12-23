@@ -2011,180 +2011,429 @@ window.open(`https://wa.me/6285239081815?text=${encodeURIComponent(message)}`, '
     </div>
   );
 
-  const renderAdmin = () => (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <span className="text-xs font-bold text-[#D99E00] uppercase">Admin Preview Mode</span>
-          <h1
-            className="text-3xl font-extrabold text-[#0D2C54]"
-            style={{ fontFamily: "'Poppins', sans-serif" }}
-          >
-            Lontares Management Panel
-          </h1>
-        </div>
-        <div className="flex gap-2">
-          {[
-            { id: 'dashboard', label: 'Dashboard' },
-            { id: 'journals', label: 'Journals' },
-            { id: 'inbox', label: `Inbox (${inbox.length})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setAdminTab(tab.id)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold ${
-                adminTab === tab.id
-                  ? 'bg-[#0D2C54] text-white'
-                  : 'bg-white border border-slate-200 text-slate-600'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {adminTab === 'dashboard' && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: 'Journals', value: journals.length, color: 'text-[#0D2C54]' },
-            { label: 'Books', value: books.length, color: 'text-[#1A447A]' },
-            { label: 'Inbox Messages', value: inbox.length, color: 'text-[#D99E00]' },
-            { label: 'Events', value: events.length, color: 'text-emerald-600' },
-          ].map((s) => (
-            <div key={s.label} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-              <div className="text-xs font-semibold text-slate-500">{s.label}</div>
-              <div className={`text-3xl font-extrabold mt-1 ${s.color}`}>{s.value}</div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {adminTab === 'journals' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form
-            onSubmit={handleCreateJournal}
-            className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-3 h-fit"
-          >
-            <h2 className="font-bold text-[#0D2C54] text-lg">Add New Journal (Live)</h2>
-            <input
-              value={newJournal.code}
-              onChange={(e) => setNewJournal({ ...newJournal, code: e.target.value })}
-              required
-              placeholder="Journal Short Code (e.g. NUSANTARA)"
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
-            />
-            <input
-              value={newJournal.title}
-              onChange={(e) => setNewJournal({ ...newJournal, title: e.target.value })}
-              required
-              placeholder="Full Journal Title"
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
-            />
-            <input
-              value={newJournal.badge}
-              onChange={(e) => setNewJournal({ ...newJournal, badge: e.target.value })}
-              placeholder="Field / Category"
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
-            />
-            <textarea
-              value={newJournal.description}
-              onChange={(e) => setNewJournal({ ...newJournal, description: e.target.value })}
-              rows={3}
-              placeholder="Short description..."
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
-            />
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#F4B400] hover:bg-[#D99E00] text-[#0D2C54] font-bold text-xs"
-            >
-              <Plus className="w-4 h-4" />
-              Create Journal
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
-            <h2 className="font-bold text-[#0D2C54] text-lg">Active Journals ({journals.length})</h2>
-            {journals.map((j) => (
-              <div key={j.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-sm text-[#0D2C54]">{j.code}</div>
-                  <div className="text-xs text-slate-500">{j.title}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('journal-detail', j.id)}
-                  className="text-xs font-semibold text-[#1A447A] hover:underline"
-                >
-                  Open
-                </button>
+ const renderAdmin = () => {
+    // 1. Jika belum login, tampilkan Form Login Administrator
+    if (!session) {
+      return (
+        <div className="max-w-md mx-auto px-4 py-20">
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-8">
+            <div className="text-center mb-6">
+              <div className="w-12 h-12 rounded-xl bg-[#0D2C54] text-[#F4B400] flex items-center justify-center mx-auto mb-3">
+                <ShieldCheck className="w-6 h-6" />
               </div>
-            ))}
+              <h1
+                className="text-2xl font-extrabold text-[#0D2C54]"
+                style={{ fontFamily: "'Poppins', sans-serif" }}
+              >
+                Admin Login
+              </h1>
+              <p className="text-sm text-slate-500 mt-1">
+                Masuk dengan akun administrator Lontares untuk mengelola data.
+              </p>
+            </div>
+
+            <form onSubmit={handleAdminLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Email Administrator
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="loukmichael05@gmail.com"
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0D2C54]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="Masukkan password admin"
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0D2C54]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-2.5 rounded-lg bg-[#0D2C54] hover:bg-[#1A447A] text-white font-bold text-sm transition-colors disabled:opacity-60"
+              >
+                {authLoading ? 'Memverifikasi...' : 'Masuk ke Panel Admin'}
+              </button>
+            </form>
           </div>
         </div>
-      )}
+      );
+    }
 
-      {adminTab === 'inbox' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="font-bold text-[#0D2C54]">Submissions & Inquiries</h2>
+    // 2. Jika sudah login, tampilkan Lontares Management Panel lengkap
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <span className="text-xs font-bold text-emerald-600 uppercase">
+              Logged in as {session.user.email}
+            </span>
+            <h1
+              className="text-3xl font-extrabold text-[#0D2C54]"
+              style={{ fontFamily: "'Poppins', sans-serif" }}
+            >
+              Lontares Management Panel
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'dashboard', label: 'Dashboard' },
+              { id: 'journals', label: 'Journals' },
+              { id: 'books', label: 'Books' },
+              { id: 'inbox', label: `Inbox (${inbox.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setAdminTab(tab.id)}
+                className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
+                  adminTab === tab.id
+                    ? 'bg-[#0D2C54] text-white'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
             <button
               type="button"
-              onClick={exportInboxCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0D2C54] text-white text-xs font-semibold"
+              onClick={handleAdminLogout}
+              className="px-4 py-2 rounded-lg text-xs font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100"
             >
-              <DownloadCloud className="w-4 h-4 text-[#F4B400]" />
-              Export CSV
+              Logout
             </button>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 uppercase">
-                <tr>
-                  <th className="p-3">ID</th>
-                  <th className="p-3">Type</th>
-                  <th className="p-3">Sender</th>
-                  <th className="p-3">Subject</th>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Status (Click)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {inbox.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50">
-                    <td className="p-3 font-mono font-semibold text-[#0D2C54]">{item.id}</td>
-                    <td className="p-3">{item.type}</td>
-                    <td className="p-3">
-                      <div className="font-semibold">{item.sender}</div>
-                      <div className="text-slate-400">{item.email}</div>
-                    </td>
-                    <td className="p-3 max-w-xs truncate">{item.subject}</td>
-                    <td className="p-3 text-slate-500">{item.date}</td>
-                    <td className="p-3">
+        </div>
+
+        {/* TAB: DASHBOARD */}
+        {adminTab === 'dashboard' && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <div className="text-xs font-bold text-slate-500 uppercase">Active Journals</div>
+              <div className="text-3xl font-extrabold text-[#0D2C54] mt-2">{journals.length}</div>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <div className="text-xs font-bold text-slate-500 uppercase">Published Books</div>
+              <div className="text-3xl font-extrabold text-[#0D2C54] mt-2">{books.length}</div>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <div className="text-xs font-bold text-slate-500 uppercase">Inbox Messages</div>
+              <div className="text-3xl font-extrabold text-[#0D2C54] mt-2">{inbox.length}</div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: JOURNALS (Tambah, Edit, Hapus) */}
+        {adminTab === 'journals' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={handleSaveJournal}
+              className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4 h-fit"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-lg text-[#0D2C54]">
+                  {editingJournalId ? 'Edit Journal' : 'Add New Journal'}
+                </h2>
+                {editingJournalId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingJournalId(null);
+                      setNewJournal({ code: '', title: '', badge: '', description: '', apc: 'IDR 600.000' });
+                    }}
+                    className="text-xs font-bold text-red-600 hover:underline"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                required
+                placeholder="Journal Short Code (e.g. NUSANTARA)"
+                value={newJournal.code}
+                onChange={(e) => setNewJournal({ ...newJournal, code: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Full Journal Title"
+                value={newJournal.title}
+                onChange={(e) => setNewJournal({ ...newJournal, title: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Field / Category"
+                value={newJournal.badge}
+                onChange={(e) => setNewJournal({ ...newJournal, badge: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+              />
+              <textarea
+                rows={3}
+                placeholder="Short description..."
+                value={newJournal.description}
+                onChange={(e) => setNewJournal({ ...newJournal, description: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-lg bg-[#F4B400] hover:bg-[#D99E00] text-[#0D2C54] font-bold text-sm"
+              >
+                {editingJournalId ? 'Simpan Perubahan Jurnal' : '+ Create Journal'}
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <h2 className="font-bold text-lg text-[#0D2C54] mb-4">
+                Active Journals ({journals.length})
+              </h2>
+              <div className="space-y-3">
+                {journals.map((j) => (
+                  <div
+                    key={j.id}
+                    className="flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-slate-50"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#0D2C54] text-sm">{j.code}</div>
+                      <div className="text-xs text-slate-500 truncate">{j.title}</div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => toggleInboxStatus(item.id)}
-                        className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${
-                          item.status === 'New'
-                            ? 'bg-amber-100 text-amber-800'
-                            : item.status === 'Processing'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}
+                        onClick={() => navigate('journal-detail', j.id)}
+                        className="text-xs font-semibold text-blue-600 hover:underline px-2 py-1"
                       >
-                        {item.status}
+                        Open
                       </button>
-                    </td>
-                  </tr>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingJournalId(j.id);
+                          setNewJournal({
+                            code: j.code || '',
+                            title: j.title || '',
+                            badge: j.badge || '',
+                            description: j.description || '',
+                            apc: j.apc || 'IDR 600.000',
+                          });
+                        }}
+                        className="text-xs font-bold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-lg"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteJournal(j.id, j.code)}
+                        className="text-xs font-bold text-red-700 bg-red-100 hover:bg-red-200 px-3 py-1 rounded-lg"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
+        )}
+
+        {/* TAB: BOOKS (Tambah, Edit, Hapus) */}
+        {adminTab === 'books' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={handleSaveBook}
+              className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4 h-fit"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-lg text-[#0D2C54]">
+                  {editingBookId ? 'Edit Book' : 'Add New Book'}
+                </h2>
+                {editingBookId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingBookId(null);
+                      setNewBook({
+                        title: '',
+                        author: '',
+                        year: new Date().getFullYear().toString(),
+                        isbn: '',
+                        category: 'Science & Technology',
+                        price: '',
+                        synopsis: '',
+                      });
+                    }}
+                    className="text-xs font-bold text-red-600 hover:underline"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                required
+                placeholder="Book Title"
+                value={newBook.title}
+                onChange={(e) => setNewBook({ ...newBook, title: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Author(s)"
+                value={newBook.author}
+                onChange={(e) => setNewBook({ ...newBook, author: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  placeholder="Year (e.g. 2026)"
+                  value={newBook.year}
+                  onChange={(e) => setNewBook({ ...newBook, year: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="ISBN"
+                  value={newBook.isbn}
+                  onChange={(e) => setNewBook({ ...newBook, isbn: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <input
+                type="text"
+                placeholder="Price (e.g. Rp 120.000)"
+                value={newBook.price}
+                onChange={(e) => setNewBook({ ...newBook, price: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+              />
+              <textarea
+                rows={3}
+                placeholder="Synopsis..."
+                value={newBook.synopsis}
+                onChange={(e) => setNewBook({ ...newBook, synopsis: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm"
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-lg bg-[#F4B400] hover:bg-[#D99E00] text-[#0D2C54] font-bold text-sm"
+              >
+                {editingBookId ? 'Simpan Perubahan Buku' : '+ Add Book'}
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <h2 className="font-bold text-lg text-[#0D2C54] mb-4">
+                Published Books ({books.length})
+              </h2>
+              <div className="space-y-3">
+                {books.map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-slate-50"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#0D2C54] text-sm">{b.title}</div>
+                      <div className="text-xs text-slate-500">
+                        {b.author} {b.year ? `• ${b.year}` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingBookId(b.id);
+                          setNewBook({
+                            title: b.title || '',
+                            author: b.author || '',
+                            year: b.year || '',
+                            isbn: b.isbn || '',
+                            category: b.category || 'Science & Technology',
+                            price: b.price || '',
+                            synopsis: b.synopsis || '',
+                          });
+                        }}
+                        className="text-xs font-bold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-lg"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteBook(b.id, b.title)}
+                        className="text-xs font-bold text-red-700 bg-red-100 hover:bg-red-200 px-3 py-1 rounded-lg"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: INBOX */}
+        {adminTab === 'inbox' && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-bold text-lg text-[#0D2C54]">Submissions & Messages</h2>
+              <button
+                type="button"
+                onClick={exportInboxCSV}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D2C54] text-white text-xs font-bold"
+              >
+                <DownloadCloud className="w-4 h-4" /> Export CSV
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                    <th className="py-2 pr-4">Sender</th>
+                    <th className="py-2 pr-4">Type</th>
+                    <th className="py-2 pr-4">Subject</th>
+                    <th className="py-2 pr-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {inbox.map((item) => (
+                    <tr key={item.id}>
+                      <td className="py-3 pr-4 font-medium text-[#0D2C54]">{item.sender}</td>
+                      <td className="py-3 pr-4 text-xs">{item.type}</td>
+                      <td className="py-3 pr-4 text-slate-600">{item.subject}</td>
+                      <td className="py-3 pr-4">
+                        <button
+                          type="button"
+                          onClick={() => toggleInboxStatus(item.id)}
+                          className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        >
+                          {item.status}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // ==========================================================================
   // RENDER APP SHELL
