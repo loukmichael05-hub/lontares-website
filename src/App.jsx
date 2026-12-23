@@ -570,7 +570,7 @@ export default function App() {
 
   // Data state (editable from Admin)
   const [journals, setJournals] = useState(INITIAL_JOURNALS);
-  const [books] = useState(INITIAL_BOOKS);
+  const [books, setBooks] = useState([]);
   const [proceedings] = useState(INITIAL_PROCEEDINGS);
   const [events] = useState(INITIAL_EVENTS);
 
