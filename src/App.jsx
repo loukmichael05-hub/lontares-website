@@ -621,12 +621,61 @@ export default function App() {
 
   // Add Journal Form in Admin
   const [newJournal, setNewJournal] = useState({
+    
     code: '',
     title: '',
     badge: '',
     description: '',
     apc: 'IDR 600.000',
   });
+// Supabase Auth State (Admin)
+  const [session, setSession] = useState(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
+  // Edit Journal State
+  const [editingJournalId, setEditingJournalId] = useState(null);
+
+  // Books CRUD State (ubah const [books] = useState(INITIAL_BOOKS) menjadi setBooks)
+  const [newBook, setNewBook] = useState({
+    title: '',
+    author: '',
+    year: new Date().getFullYear().toString(),
+    isbn: '',
+    category: 'Science & Technology',
+    price: '',
+    synopsis: '',
+  });
+  const [editingBookId, setEditingBookId] = useState(null);
+  useEffect(() => {
+    // 1. Cek sesi login admin
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    // 2. Ambil data Journals & Books dari Supabase
+    const fetchData = async () => {
+      const { data: jData } = await supabase
+        .from('journals')
+        .select('*')
+        .order('created_at', { ascending: true });
+      if (jData && jData.length > 0) setJournals(jData);
+
+      const { data: bData } = await supabase
+        .from('books')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (bData && bData.length > 0) setBooks(bData);
+    };
+
+    fetchData();
+    return () => subscription.unsubscribe();
+  }, []);
+
 
   const t = I18N[lang];
 
@@ -770,36 +819,115 @@ export default function App() {
     showToast('Inbox exported to lontares-inbox.csv');
   };
 
-  const handleCreateJournal = (e) => {
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password: authPassword,
+    });
+    setAuthLoading(false);
+    if (error) {
+      showToast(`Login gagal: ${error.message}`, 'error');
+    } else {
+      showToast('Berhasil login sebagai Administrator!');
+      setAuthPassword('');
+    }
+  };
+
+  const handleAdminLogout = async () => {
+    await supabase.auth.signOut();
+    showToast('Anda telah keluar dari mode Admin.');
+  };
+
+  // --- CRUD JURNAL ---
+  const handleSaveJournal = async (e) => {
     e.preventDefault();
     if (!newJournal.code || !newJournal.title) return;
-    const id = newJournal.code.toLowerCase().replace(/[^a-z0-9]/g, '');
-    setJournals((prev) => [
-      ...prev,
-      {
-        id: id || `j-${Date.now()}`,
-        code: newJournal.code.toUpperCase(),
-        title: newJournal.title,
-        eIssn: 'xxxx-xxxx',
-        pIssn: 'xxxx-xxxx',
-        frequency: 'Biannual',
-        accent: 'from-amber-600 via-navy-light to-navy',
-        badge: newJournal.badge || 'Multidisciplinary',
-        coverTag: newJournal.badge.toUpperCase() || 'ACADEMIC JOURNAL',
-        description:
-          newJournal.description ||
-          'A newly established peer-reviewed scholarly journal published by Lontares Akademia Nusantara.',
-        aimsScope: ['Original Research Articles', 'Review Papers', 'Case Studies'],
-        editorialBoard: [
-          { name: 'Editorial Office', role: 'Managing Editor', affiliation: 'Lontares Akademia Nusantara' },
-        ],
-        apc: newJournal.apc,
-        indexing: ['Google Scholar', 'Crossref (DOI)'],
-        issues: [{ vol: 'Vol. 1 No. 1 (In Press)', articles: 0 }],
-      },
-    ]);
+
+    const payload = {
+      code: newJournal.code.toUpperCase(),
+      title: newJournal.title,
+      badge: newJournal.badge || 'Multidisciplinary',
+      description: newJournal.description || '',
+      apc: newJournal.apc || 'IDR 600.000',
+    };
+
+    if (editingJournalId) {
+      const { error } = await supabase
+        .from('journals')
+        .update(payload)
+        .eq('id', editingJournalId);
+      if (error) return showToast(`Gagal update: ${error.message}`, 'error');
+      setJournals((prev) =>
+        prev.map((j) => (j.id === editingJournalId ? { ...j, ...payload } : j))
+      );
+      showToast(`Jurnal ${payload.code} berhasil diperbarui!`);
+      setEditingJournalId(null);
+    } else {
+      const { data, error } = await supabase
+        .from('journals')
+        .insert([payload])
+        .select()
+        .single();
+      if (error) return showToast(`Gagal menambah: ${error.message}`, 'error');
+      setJournals((prev) => [...prev, data]);
+      showToast(`Jurnal ${payload.code} berhasil ditambahkan!`);
+    }
     setNewJournal({ code: '', title: '', badge: '', description: '', apc: 'IDR 600.000' });
-    showToast(`Journal "${newJournal.code.toUpperCase()}" added successfully!`);
+  };
+
+  const handleDeleteJournal = async (id, code) => {
+    if (!window.confirm(`Yakin ingin menghapus jurnal ${code}?`)) return;
+    const { error } = await supabase.from('journals').delete().eq('id', id);
+    if (error) return showToast(`Gagal menghapus: ${error.message}`, 'error');
+    setJournals((prev) => prev.filter((j) => j.id !== id));
+    showToast(`Jurnal ${code} telah dihapus.`);
+  };
+
+  // --- CRUD BUKU ---
+  const handleSaveBook = async (e) => {
+    e.preventDefault();
+    if (!newBook.title || !newBook.author) return;
+
+    if (editingBookId) {
+      const { error } = await supabase
+        .from('books')
+        .update(newBook)
+        .eq('id', editingBookId);
+      if (error) return showToast(`Gagal update buku: ${error.message}`, 'error');
+      setBooks((prev) =>
+        prev.map((b) => (b.id === editingBookId ? { ...b, ...newBook } : b))
+      );
+      showToast(`Buku "${newBook.title}" diperbarui!`);
+      setEditingBookId(null);
+    } else {
+      const { data, error } = await supabase
+        .from('books')
+        .insert([newBook])
+        .select()
+        .single();
+      if (error) return showToast(`Gagal tambah buku: ${error.message}`, 'error');
+      setBooks((prev) => [data, ...prev]);
+      showToast(`Buku "${newBook.title}" ditambahkan!`);
+    }
+    setNewBook({
+      title: '',
+      author: '',
+      year: new Date().getFullYear().toString(),
+      isbn: '',
+      category: 'Science & Technology',
+      price: '',
+      synopsis: '',
+    });
+  };
+
+  const handleDeleteBook = async (id, title) => {
+    if (!window.confirm(`Yakin ingin menghapus buku "${title}"?`)) return;
+    const { error } = await supabase.from('books').delete().eq('id', id);
+    if (error) return showToast(`Gagal menghapus: ${error.message}`, 'error');
+    setBooks((prev) => prev.filter((b) => b.id !== id));
+    showToast(`Buku "${title}" telah dihapus.`);
   };
 
   const openWhatsApp = (message) => {
