@@ -1391,7 +1391,7 @@ window.open(`https://wa.me/6285239081815?text=${encodeURIComponent(message)}`, '
               <div>
                 <h3 className="font-bold text-[#0D2C54] text-base mb-3">Focus & Scope</h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {j.aimsScope.map((scope) => (
+                  {(j.aimsScope || []).map((scope) => (
                     <li key={scope} className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#F4B400] shrink-0" />
                       <span>{scope}</span>
@@ -1402,7 +1402,7 @@ window.open(`https://wa.me/6285239081815?text=${encodeURIComponent(message)}`, '
             )}
             {journalTab === 'board' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {j.editorialBoard.map((member) => (
+                {(j.editorialBoard || []).map((member) => (
                   <div key={member.name} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div className="font-bold text-[#0D2C54]">{member.name}</div>
                     <div className="text-xs font-semibold text-[#D99E00] mt-0.5">{member.role}</div>
@@ -1440,7 +1440,7 @@ window.open(`https://wa.me/6285239081815?text=${encodeURIComponent(message)}`, '
                 <div>
                   <div className="font-bold text-[#0D2C54] mb-2">Indexing & Abstracting:</div>
                   <div className="flex flex-wrap gap-2">
-                    {j.indexing.map((idx) => (
+                    {(j.indexing || []).map((idx) => (
                       <span
                         key={idx}
                         className="px-3 py-1 rounded-full bg-[#EEF3F9] text-[#0D2C54] text-xs font-semibold"
@@ -1454,7 +1454,7 @@ window.open(`https://wa.me/6285239081815?text=${encodeURIComponent(message)}`, '
             )}
             {journalTab === 'archives' && (
               <div className="space-y-3">
-                {j.issues.map((iss) => (
+                {(j.issues || []).map((iss) => (
                   <div
                     key={iss.vol}
                     className="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-4"
